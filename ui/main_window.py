@@ -233,10 +233,7 @@ class MainWindow(QMainWindow):
         row_btn.addWidget(self.combo_bits)
         row_btn.addWidget(QLabel("bits"))
 
-        row_btn.addSpacing(10)
-        self.btn_confirm = QPushButton("Xác nhận")
-        self.btn_confirm.clicked.connect(self._on_confirm_keys)
-        row_btn.addWidget(self.btn_confirm)
+
         row_btn.addStretch()
         lay_key.addLayout(row_btn)
         
@@ -262,6 +259,12 @@ class MainWindow(QMainWindow):
         self.combo_hash.setCurrentText("MD5")
         row_mh.addWidget(self.combo_hash)
         row_mh.addStretch()
+        self.btn_load_file_sign = QPushButton("📂 Thêm file")
+        self.btn_load_file_sign.setObjectName("btnGray")
+        self.btn_load_file_sign.setToolTip("Mở file (.txt, .docx) để ký số")
+        self.btn_load_file_sign.clicked.connect(self._on_load_file_to_sign)
+        row_mh.addWidget(self.btn_load_file_sign)
+        row_mh.addSpacing(6)
         self.btn_maHoa = QPushButton("Ký số (Mã hóa)")
         self.btn_maHoa.setEnabled(False)
         self.btn_maHoa.clicked.connect(self._on_sign)
@@ -286,16 +289,12 @@ class MainWindow(QMainWindow):
 
         row_bottom = QHBoxLayout()
         row_bottom.addStretch()
-        self.btn_forward = QPushButton("Chuyển tiếp ➔")
-        self.btn_forward.setEnabled(False)
-        self.btn_forward.clicked.connect(self._on_forward)
-        row_bottom.addWidget(self.btn_forward)
-        row_bottom.addSpacing(6)
-        self.combo_save = QComboBox()
-        self.combo_save.addItems(["Lưu file", ".txt", ".docx"])
-        self.combo_save.setFixedWidth(95)
-        self.combo_save.currentIndexChanged.connect(self._on_save_selected)
-        row_bottom.addWidget(self.combo_save)
+        self.btn_save_sig = QPushButton("💾 Lưu chữ ký (.txt)")
+        self.btn_save_sig.setObjectName("btnGray")
+        self.btn_save_sig.setEnabled(False)
+        self.btn_save_sig.setToolTip("Lưu mã chữ ký số ra file .txt")
+        self.btn_save_sig.clicked.connect(self._on_save_sig)
+        row_bottom.addWidget(self.btn_save_sig)
         lay.addLayout(row_bottom)
         
         lay.addStretch()
@@ -312,16 +311,16 @@ class MainWindow(QMainWindow):
         lay.addWidget(hdr)
 
         row_n = QHBoxLayout()
-        row_n.addWidget(QLabel("Số N (Modulus)"))
-        self.inp_recv_n = QLineEdit(); self.inp_recv_n.setReadOnly(True)
-        self.inp_recv_n.setStyleSheet("background:#eeeeee; color:#555;")
+        row_n.addWidget(QLabel("Số N "))
+        self.inp_recv_n = QLineEdit()
+        self.inp_recv_n.setPlaceholderText("Nhập số N từ người gửi...")
         row_n.addWidget(self.inp_recv_n)
         lay.addLayout(row_n)
 
         row_da = QHBoxLayout()
-        row_da.addWidget(QLabel("Số dₐ (Số E)"))
-        self.inp_recv_e = QLineEdit(); self.inp_recv_e.setReadOnly(True)
-        self.inp_recv_e.setStyleSheet("background:#eeeeee; color:#555;")
+        row_da.addWidget(QLabel("Số E"))
+        self.inp_recv_e = QLineEdit()
+        self.inp_recv_e.setPlaceholderText("Nhập số E từ người gửi...")
         row_da.addWidget(self.inp_recv_e)
         lay.addLayout(row_da)
 
@@ -334,36 +333,44 @@ class MainWindow(QMainWindow):
         
         lay.addSpacing(10)
 
-        lbl_sig = QLabel("Chữ ký nhận được")
-        lay.addWidget(lbl_sig)
+        row_sig_hdr = QHBoxLayout()
+        row_sig_hdr.addWidget(QLabel("Chữ ký nhận được"))
+        row_sig_hdr.addStretch()
+        self.btn_load_sig_file = QPushButton("📂 Mở file chữ ký")
+        self.btn_load_sig_file.setObjectName("btnGray")
+        self.btn_load_sig_file.setToolTip("Mở file chữ ký số (.txt, .docx)")
+        self.btn_load_sig_file.clicked.connect(self._on_load_sig_file)
+        row_sig_hdr.addWidget(self.btn_load_sig_file)
+        lay.addLayout(row_sig_hdr)
+
         self.txt_recv_sig = QTextEdit()
-        self.txt_recv_sig.setReadOnly(True)
-        self.txt_recv_sig.setPlaceholderText("(Chữ ký số từ người gửi)")
+        self.txt_recv_sig.setReadOnly(False)
+        self.txt_recv_sig.setPlaceholderText("(Chữ ký số từ người gửi – mở file hoặc nhập trực tiếp)")
         self.txt_recv_sig.setFixedHeight(70)
         lay.addWidget(self.txt_recv_sig)
 
         row_mof = QHBoxLayout()
         row_mof.addWidget(QLabel("Văn bản nhận được"))
         row_mof.addStretch()
-        
+
         self.btn_tamper = QPushButton("Giả lập sửa đổi")
         self.btn_tamper.setObjectName("btnGray")
         self.btn_tamper.setEnabled(False)
         self.btn_tamper.setToolTip("Thay đổi 1 ký tự ngẫu nhiên trong văn bản để xem kết quả kiểm tra")
         self.btn_tamper.clicked.connect(self._on_tamper)
         row_mof.addWidget(self.btn_tamper)
-        row_mof.addSpacing(10)
-        
-        self.combo_open = QComboBox()
-        self.combo_open.addItems(["Mở file", ".txt", ".docx"])
-        self.combo_open.setFixedWidth(90)
-        self.combo_open.currentIndexChanged.connect(self._on_open_selected)
-        row_mof.addWidget(self.combo_open)
+        row_mof.addSpacing(6)
+
+        self.btn_load_msg_file = QPushButton("📂 Mở file văn bản")
+        self.btn_load_msg_file.setObjectName("btnGray")
+        self.btn_load_msg_file.setToolTip("Mở file văn bản nhận được (.txt, .docx)")
+        self.btn_load_msg_file.clicked.connect(self._on_load_msg_file)
+        row_mof.addWidget(self.btn_load_msg_file)
         lay.addLayout(row_mof)
 
         self.txt_recv_msg = QTextEdit()
-        self.txt_recv_msg.setReadOnly(False) # Cho phép người dùng cố tình sửa
-        self.txt_recv_msg.setPlaceholderText("(Thông điệp nhận được có thể chỉnh sửa để giả lập tấn công)")
+        self.txt_recv_msg.setReadOnly(False)
+        self.txt_recv_msg.setPlaceholderText("(Thông điệp nhận được – có thể chỉnh sửa để giả lập tấn công)")
         self.txt_recv_msg.setFixedHeight(70)
         self.txt_recv_msg.textChanged.connect(lambda: self.lbl_verify_result.clear())
         lay.addWidget(self.txt_recv_msg)
@@ -437,7 +444,6 @@ class MainWindow(QMainWindow):
         self.btn_gen.setEnabled(True)
         self.btn_gen.setText("Sinh khóa tự động")
         self.btn_maHoa.setEnabled(True)
-
     @pyqtSlot(str)
     def _on_keys_error(self, msg):
         self.btn_gen.setEnabled(True)
@@ -445,42 +451,21 @@ class MainWindow(QMainWindow):
         self._alert("Lỗi", f"Không thể sinh khóa:\n{msg}")
 
     @pyqtSlot()
-    def _on_confirm_keys(self):
-        from rsa_app.core.rsa_engine import (
-            is_prime, gcd, mod_inverse, RSAPublicKey, RSAPrivateKey, RSAKeyPair
+    def _on_load_file_to_sign(self):
+        """Mở file .txt hoặc .docx để đưa nội dung vào ô văn bản ký số.
+        Người dùng cần bấm 'Ký số (Mã hóa)' để thực hiện ký – không tự động ký.
+        """
+        fp, _ = QFileDialog.getOpenFileName(
+            self, "Chọn file cần ký", "", "Supported Files (*.txt *.docx);;Text (*.txt);;Word (*.docx)"
         )
-        try:
-            p = int(self.inp_p.text().strip())
-            q = int(self.inp_q.text().strip())
-            e = int(self.inp_e.text().strip())
-        except ValueError:
-            self._alert("Lỗi nhập liệu", "Số P, Q, E phải là số nguyên.")
+        if not fp:
             return
-
-        if not is_prime(p): self._alert("Lỗi", "P không phải số nguyên tố!"); return
-        if not is_prime(q): self._alert("Lỗi", "Q không phải số nguyên tố!"); return
-        if p == q: self._alert("Lỗi", "P và Q phải khác nhau!"); return
-
-        n = p * q
-        phi = (p-1)*(q-1)
-
-        if gcd(e, phi) != 1:
-            self._alert("Lỗi", f"E không thỏa gcd(E, φ(n)) = 1!"); return
-
-        d = mod_inverse(e, phi)
-        if d is None:
-            self._alert("Lỗi", "Không thể tính được d."); return
-
-        self._key_pair = RSAKeyPair(
-            public_key  = RSAPublicKey(e=e, n=n),
-            private_key = RSAPrivateKey(d=d, n=n),
-            p=p, q=q, phi_n=phi,
-        )
-        self.inp_d.setText(str(d))
-        self.inp_n.setText(str(n))
-        self.inp_phi.setText(str(phi))
-        self.btn_maHoa.setEnabled(True)
-        QMessageBox.information(self, "Thành công", "Đã xác nhận bộ khóa.")
+        try:
+            content = read_file(fp)
+            self.txt_message.setPlainText(content)
+            # Không tự động ký – người dùng phải bấm "Ký số (Mã hóa)" thủ công
+        except Exception as ex:
+            self._alert("Lỗi mở file", str(ex))
 
     @pyqtSlot()
     def _on_sign(self):
@@ -507,56 +492,73 @@ class MainWindow(QMainWindow):
             "public_key_n": self._key_pair.public_key.n,
             "private_key_d": self._key_pair.private_key.d,
         }
-        self.btn_forward.setEnabled(True)
+
+        # Cập nhật trạng thái nút lưu
+        self.btn_save_sig.setEnabled(True)
+
 
     @pyqtSlot()
-    def _on_forward(self):
-        if not self._sign_data: return
-        self.inp_recv_n.setText(str(self._sign_data["public_key_n"]))
-        self.inp_recv_e.setText(str(self._sign_data["public_key_e"]))
-        self.txt_recv_sig.setPlainText(self._sign_data["signature_hex"])
-        self.txt_recv_msg.setPlainText(self._sign_data["message"])
-        self.combo_recv_hash.setCurrentText(self._sign_data["hash_algorithm"])
-        self.btn_verify.setEnabled(True)
-        self.btn_tamper.setEnabled(True)
-        self.lbl_verify_result.setText("")
-        self.txt_verify_details.clear()
-
-    @pyqtSlot(int)
-    def _on_save_selected(self, idx):
-        if idx == 0: return
-        ext = ".txt" if idx == 1 else ".docx"
-        self.combo_save.setCurrentIndex(0)
-
-        if not self._sign_data: return
-        fp, _ = QFileDialog.getSaveFileName(self, "Lưu file", f"chu_ky_so{ext}", f"*{ext}")
+    def _on_save_sig(self):
+        """Lưu mã chữ ký hex thuần vào file .txt."""
+        if not self._sign_data:
+            self._alert("Chưa có chữ ký", "Vui lòng ký số trước khi lưu.")
+            return
+        fp, _ = QFileDialog.getSaveFileName(
+            self, "Lưu chữ ký số", "chu_ky.txt", "Text files (*.txt)"
+        )
         if not fp: return
+        if not fp.endswith(".txt"):
+            fp += ".txt"
         try:
-            save_signature_file(fp, self._sign_data)
-            QMessageBox.information(self, "Thành công", f"Đã lưu file:\n{fp}")
+            sig_hex = self._sign_data.get("signature_hex", "")
+            with open(fp, "w", encoding="utf-8") as f:
+                f.write(sig_hex)
+            QMessageBox.information(self, "Thành công", f"Đã lưu chữ ký số ra file:\n{fp}")
         except Exception as ex:
             self._alert("Lỗi lưu file", str(ex))
 
     @pyqtSlot()
     def _on_recv_key(self):
-        n_txt = self.inp_recv_n.text().strip()
-        e_txt = self.inp_recv_e.text().strip()
-        if not n_txt or not e_txt:
-            self._alert("Thiếu khóa", "Hãy nhấn 'Chuyển tiếp' từ bên gửi."); return
-        self.btn_verify.setEnabled(True)
+        """Tự động lấy khóa công khai (N, e) từ cặp khóa đã sinh bên trái."""
+        if self._key_pair is None:
+            self._alert("Chưa có khóa", "Vui lòng sinh khóa tự động ở cột bên trái trước."); return
 
-    @pyqtSlot(int)
-    def _on_open_selected(self, idx):
-        if idx == 0: return
-        self.combo_open.setCurrentIndex(0)
-        fp, _ = QFileDialog.getOpenFileName(self, "Mở file", "", "All Supported (*.txt *.docx)")
+        n_val = self._key_pair.public_key.n
+        e_val = self._key_pair.public_key.e
+        self.inp_recv_n.setText(str(n_val))
+        self.inp_recv_e.setText(str(e_val))
+        self.btn_verify.setEnabled(True)
+        self.btn_tamper.setEnabled(True)
+        self.lbl_verify_result.clear()
+        self.txt_verify_details.clear()
+        QMessageBox.information(self, "Nhận khóa", f"Đã nhận khóa công khai thành công!\nN = {str(n_val)[:30]}...\nE = {e_val}\n\nCó thể tiến hành kiểm tra chữ ký.")
+
+    @pyqtSlot()
+    def _on_load_sig_file(self):
+        """Mở file chữ ký số vào ô bên phải."""
+        fp, _ = QFileDialog.getOpenFileName(
+            self, "Mở file chữ ký", "", "Supported Files (*.txt *.docx);;Text (*.txt);;Word (*.docx)"
+        )
+        if not fp: return
+        try:
+            content = read_file(fp)
+            self.txt_recv_sig.setPlainText(content.strip())
+        except Exception as ex:
+            self._alert("Lỗi mở file chữ ký", str(ex))
+
+    @pyqtSlot()
+    def _on_load_msg_file(self):
+        """Mở file văn bản nhận được vào ô bên phải."""
+        fp, _ = QFileDialog.getOpenFileName(
+            self, "Mở file văn bản", "", "Supported Files (*.txt *.docx);;Text (*.txt);;Word (*.docx)"
+        )
         if not fp: return
         try:
             content = read_file(fp)
             self.txt_recv_msg.setPlainText(content)
             self.btn_tamper.setEnabled(True)
         except Exception as ex:
-            self._alert("Lỗi", str(ex))
+            self._alert("Lỗi mở file văn bản", str(ex))
             
     @pyqtSlot()
     def _on_tamper(self):
