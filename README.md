@@ -1,56 +1,29 @@
-# 🔐 Ứng dụng Chữ ký số RSA (Giao diện 2 cột)
-
-> **Môn học:** An toàn và Bảo mật Thông tin  
-> **Chủ đề:** Ứng dụng demo thuật toán Chữ ký số RSA  
-> **Công nghệ:** Python 3.10+ · PyQt6 · hashlib · python-docx
-
-Ứng dụng được thiết kế theo giao diện 2 cột đơn giản (Người gửi - Người nhận), mô phỏng trực quan quá trình trao đổi khóa, ký số và xác thực chữ ký.
-
----
-
-## 📁 Cấu trúc dự án
-
-```text
-rsa_app/
-├── main.py                  # Điểm khởi động ứng dụng
-├── requirements.txt         # Danh sách thư viện cần cài
-├── core/
-│   └── rsa_engine.py        # Lõi thuật toán RSA (tự implement)
-├── utils/
-│   └── file_manager.py      # Lưu/đọc file .txt và .docx
-└── ui/
-    └── main_window.py       # Cửa sổ chính chứa giao diện 2 cột
-```
-
----
 
 ## ⚙️ Cài đặt & Chạy ứng dụng
 
 Trên các hệ điều hành Linux (như Ubuntu), Python yêu cầu sử dụng môi trường ảo (virtual environment) để cài đặt thư viện. Hãy làm theo các bước sau:
 
 ### 1. Tạo môi trường ảo (Virtual Environment)
-Mở terminal và di chuyển vào thư mục dự án (thư mục chứa `rsa_app`), sau đó chạy lệnh:
+
 
 ```bash
+cd atbmtt
 cd rsa_app
-python3 -m venv .venv
+python -m venv .venv
 ```
 
 ### 2. Kích hoạt môi trường ảo và cài thư viện
 ```bash
 # Kích hoạt môi trường ảo
-source .venv/bin/activate
-
+.venv\Scripts\activate
 # Cài đặt các thư viện cần thiết
 pip install -r requirements.txt
 ```
-*(Nếu bạn muốn lưu file định dạng `.docx`, thư viện `python-docx` đã được bao gồm trong file requirements)*
 
 ### 3. Khởi động ứng dụng
-Sau khi đã kích hoạt môi trường ảo (có chữ `(.venv)` ở đầu dòng lệnh), chạy file `main.py`:
 
 ```bash
-python3 main.py
+python main.py
 ```
 
 ---
@@ -83,25 +56,192 @@ Giao diện được chia làm 2 phần mô phỏng quá trình truyền tin:
 
 ---
 
-## 📐 Thuật toán RSA – Tóm tắt cơ bản
+## 🔄 Workflow & Dataflow
 
-```text
+### Workflow tổng quan
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                         NGƯỜI GỬI (Sender)                          │
+│                                                                     │
+│  [Chọn p, q, e]                                                     │
+│       │                                                             │
+│       ▼                                                             │
+│  Tính n = p×q,  φ(n) = (p−1)(q−1),  d = e⁻¹ mod φ(n)             │
+│       │                                                             │
+│       ├──── Khóa công khai (e, n) ────► Gửi cho Người nhận         │
+│       │                                 (kênh công khai)            │
+│       │                                                             │
+│  [Soạn thông điệp M]                                                │
+│       │                                                             │
+│       ▼                                                             │
+│  H = Hash(M)          ← Băm thông điệp                             │
+│       │                                                             │
+│       ▼                                                             │
+│  S = H^d mod n        ← Ký bằng khóa bí mật d                     │
+│       │                                                             │
+│       └──── (M, S) ──────────────────► Gửi cho Người nhận          │
+│                                         (kênh truyền thông)         │
+└─────────────────────────────────────────────────────────────────────┘
+                               │
+                     Kênh truyền thông
+                (có thể bị nghe lén / sửa đổi)
+                               │
+┌─────────────────────────────────────────────────────────────────────┐
+│                        NGƯỜI NHẬN (Receiver)                        │
+│                                                                     │
+│  Nhận: (M', S) và khóa công khai (e, n)                            │
+│       │                                                             │
+│       ▼                                                             │
+│  H' = S^e mod n       ← Giải mã chữ ký bằng khóa công khai         │
+│       │                                                             │
+│       ▼                                                             │
+│  H  = Hash(M')        ← Băm lại văn bản nhận được                  │
+│       │                                                             │
+│       ▼                                                             │
+│  H' == H ?                                                          │
+│    ├── ✅ KHỚP    → Văn bản nguyên vẹn, chữ ký hợp lệ             │
+│    └── ❌ LỆCH    → Văn bản đã bị sửa đổi HOẶC chữ ký giả mạo     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### Dataflow chi tiết (trong ứng dụng)
+
+```
+User Input (p, q, e)
+        │
+        ▼
+┌──────────────────────┐
+│   generate_rsa_keys  │  rsa_engine.py
+│                      │
+│  1. is_prime(p, q)   │  ← Miller-Rabin (k=20 vòng)
+│  2. n = p * q        │
+│  3. φ(n) = (p−1)(q−1)│
+│  4. gcd(e, φ(n)) = 1 │  ← Kiểm tra bằng Euclid
+│  5. d = e⁻¹ mod φ(n) │  ← Extended Euclidean Algorithm
+└──────────┬───────────┘
+           │
+     RSAKeyPair(pub, priv)
+           │
+    ┌──────┴──────┐
+    │             │
+    ▼             ▼
+ (e, n)        (d, n)
+Pub Key       Priv Key
+    │             │
+    │       ┌─────┴──────────────────┐
+    │       │     sign_message()     │
+    │       │                        │
+    │       │  H_hex = Hash(M)       │  ← hashlib.md5 / sha256...
+    │       │  H_int = int(H_hex,16) │
+    │       │  H_int = H_int % n     │  ← Đảm bảo H < n
+    │       │  S = H_int^d mod n     │  ← power_mod() – O(log d)
+    │       │  S_hex = hex(S)        │
+    │       └─────┬──────────────────┘
+    │             │
+    │           (M, S_hex)
+    │             │
+    └──────┐      │
+           ▼      ▼
+    ┌─────────────────────────────┐
+    │     verify_signature()      │
+    │                             │
+    │  S_int = int(S_hex, 16)     │
+    │  H'_int = S_int^e mod n     │  ← Giải mã chữ ký
+    │  H'_hex = hex(H'_int)       │
+    │                             │
+    │  H_hex  = Hash(M')          │  ← Băm văn bản nhận được
+    │  H_int  = int(H_hex,16) % n │
+    │  H_hex_mod = hex(H_int)     │
+    │                             │
+    │  H'_hex == H_hex_mod ?      │
+    │    ✅ True  → Hợp lệ        │
+    │    ❌ False → Không hợp lệ  │
+    └─────────────────────────────┘
+```
+
+---
+
+## 📐 Thuật toán RSA — Chi tiết kỹ thuật
+
+Toàn bộ RSA được **tự implement từ đầu** trong `rsa_engine.py`, không dùng thư viện mã hóa bên ngoài.
+
+### 1. Các thành phần cốt lõi
+
+| Thành phần | Hàm | Mô tả |
+|---|---|---|
+| Kiểm tra số nguyên tố | `is_prime(n, k=20)` | Miller-Rabin probabilistic test |
+| Sinh số nguyên tố | `generate_prime(bits)` | Sinh ngẫu nhiên, kiểm tra đến khi pass |
+| Nghịch đảo modular | `mod_inverse(e, φ)` | Extended Euclidean Algorithm |
+| Lũy thừa modular | `power_mod(base, exp, mod)` | Fast exponentiation — O(log exp) |
+| Ký số | `sign_message(M, priv)` | S = Hash(M)^d mod n |
+| Xác minh | `verify_signature(M, S, pub)` | H' = S^e mod n; kiểm tra H' == Hash(M) |
+
+### 2. Các công thức toán học
+
+```
 SINH KHÓA:
-  1. Chọn 2 số nguyên tố: p, q
-  2. Tính: N = p × q
-  3. Tính: φ(N) = (p−1) × (q−1)
-  4. Chọn: E sao cho gcd(E, φ(N)) = 1
-  5. Tính: d = E⁻¹ mod φ(N)
-  → Khóa công khai: (E, N)
-  → Khóa bí mật:    (d, N)
+  p, q  → hai số nguyên tố lớn (Miller-Rabin)
+  n     = p × q                        (modulus)
+  φ(n)  = (p−1) × (q−1)               (Euler's totient)
+  e     = 65537  [nếu gcd(e,φ(n))=1]  (public exponent)
+  d     = e⁻¹ mod φ(n)                (private exponent)
+
+  Khóa công khai  : (e, n)
+  Khóa bí mật    : (d, n)
 
 KÝ SỐ (Người gửi):
-  1. H = Hash(M)          ← Băm thông điệp gốc M
-  2. S = H^d mod N        ← Dùng khóa bí mật d để ký
+  H = Hash(M)            ← MD5 / SHA-256 / SHA-512
+  H = H mod n            ← Đảm bảo H < n
+  S = H^d mod n          ← Chữ ký số
 
 XÁC MINH (Người nhận):
-  1. H' = S^E mod N       ← Dùng khóa công khai E để giải mã chữ ký S
-  2. H  = Hash(M')        ← Băm lại thông điệp nhận được M'
-  3. Nếu H' == H  → Văn bản nguyên vẹn (Hợp lệ)
+  H' = S^e mod n         ← Giải mã chữ ký
+  H  = Hash(M') mod n    ← Băm văn bản nhận được
+  H' == H  →  ✅ Hợp lệ
+  H' ≠  H  →  ❌ Không hợp lệ
 ```
-# atbmtt
+
+---
+
+## 🛡️ Chứng minh tính bảo mật
+
+### 1. Tính xác thực (Authentication)
+
+Chữ ký `S = H^d mod n` chỉ có thể được tạo ra bởi người **nắm khóa bí mật `d`**.  
+Bất kỳ ai cũng có thể xác minh bằng khóa công khai `(e, n)`:
+
+```
+S^e mod n = (H^d)^e mod n = H^(d×e) mod n = H mod n  ✅
+```
+
+Điều này đúng nhờ định lý Euler: `H^(e×d) ≡ H (mod n)` khi `e×d ≡ 1 (mod φ(n))`.
+
+### 2. Tính toàn vẹn (Integrity)
+
+Nếu văn bản bị sửa đổi từ `M` thành `M'`:
+
+```
+Hash(M') ≠ Hash(M)   (tính kháng xung đột của hàm băm)
+     ↓
+S^e mod n ≠ Hash(M') mod n
+     ↓
+❌ Xác thực THẤT BẠI — phát hiện giả mạo
+```
+
+Ứng dụng minh họa điều này qua nút **"Giả lập sửa đổi"**.
+
+### 3. Tính không thể phủ nhận (Non-repudiation)
+
+Người gửi **không thể phủ nhận** việc đã ký, vì:
+- Chữ ký `S` chỉ có thể được tạo bởi `d` (khóa bí mật — chỉ người gửi biết).
+- Bất kỳ bên thứ ba nào cũng xác minh được `S` bằng khóa công khai `(e, n)`.
+
+### 4. Độ khó phá khóa — Bài toán IFP
+
+Bảo mật của RSA dựa trên **Integer Factorization Problem (IFP)**:
+
+> Cho `n = p × q`, rất khó để tìm lại `p` và `q` khi `n` đủ lớn.
+'git
